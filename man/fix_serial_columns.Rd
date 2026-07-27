@@ -2,47 +2,74 @@
 % Please edit documentation in R/restore.R
 \name{fix_serial_columns}
 \alias{fix_serial_columns}
-\title{Fix likely-serial columns in a data frame}
+\title{Revert Excel date serials across a data frame}
 \usage{
 fix_serial_columns(
   df,
   pmin = 0.8,
+  cols = NULL,
   low_serial = 20000,
   high_serial = 65000,
   year_window = 1990:2035,
-  origin_mode = "auto",
+  date_system = c("1900", "1904"),
+  order = c("dm", "md"),
+  output = c("numeric", "character"),
+  origin_mode = NULL,
   ref_date = Sys.Date()
 )
 }
 \arguments{
 \item{df}{A data frame.}
 
-\item{pmin}{Minimum fraction of in-range integers to flag a column.}
+\item{pmin}{Minimum fraction of a column's values that must be in-range
+whole numbers before the column is treated as serials.}
 
-\item{low_serial}{Lower bound for plausible serials (inclusive).}
+\item{cols}{Optional column names or indices to restrict the operation to.
+Supplying this turns off the \code{pmin} scan, so nothing is selected by
+guesswork; pair it with \code{\link[=excel_date_columns]{excel_date_columns()}} for a fully determined
+result.}
 
-\item{high_serial}{Upper bound for plausible serials (inclusive).}
+\item{low_serial, high_serial}{Bounds, inclusive, on what counts as a
+plausible serial. The defaults span roughly 1954 to 2078.}
 
-\item{year_window}{Integer vector of years that, when resolved, will be
-considered valid to revert. This guards against accidental matches.}
+\item{year_window}{Years that a converted serial may resolve to. A serial
+landing outside the window is left alone.}
 
-\item{origin_mode}{One of "auto", "1900", or "1904". In "1900" mode the
-origin is "1899-12-30" (Excel’s 1900 system with the leap-year quirk
-compensated). In "1904" mode the origin is "1904-01-01". In "auto" mode,
-the origin yielding dates with median proximity to a reference date is
-chosen; the reference can be controlled via \code{ref_date} for tests.}
+\item{date_system}{\code{"1900"} or \code{"1904"}; see \code{\link[=excel_date_system]{excel_date_system()}}.}
 
-\item{ref_date}{Reference date for origin selection when origin_mode="auto".
-Defaults to Sys.Date(); set to a fixed Date in tests for determinism.}
+\item{order}{\code{"dm"} or \code{"md"}; see \code{\link[=serial_to_day_month]{serial_to_day_month()}}.}
+
+\item{output}{\code{"numeric"} or \code{"character"}; see \code{\link[=serial_to_day_month]{serial_to_day_month()}}.
+\code{"character"} preserves a trailing zero, so a value typed as \code{3.10}
+survives as \code{"3.10"} rather than \code{3.1}.}
+
+\item{origin_mode}{Deprecated. \code{"1900"} and \code{"1904"} are passed to
+\code{date_system}. \code{"auto"} re-enables the 0.1.0 behaviour of picking the date
+system by comparing candidate dates against \code{ref_date}, with a warning:
+that comparison is a heuristic and can shift every restored value by four
+years and a day.}
+
+\item{ref_date}{Reference date used only by \code{origin_mode = "auto"}.}
 }
 \value{
-The data frame with corrected columns where applicable.
+The data frame, with the selected columns restored.
 }
 \description{
-Applies \code{restore_day_month()} only to columns that look dominated by
-Excel serials, controlled by a minimum fraction threshold.
+Applies \code{\link[=restore_day_month]{restore_day_month()}} to the columns that look dominated by Excel
+serials, leaving the rest of the frame alone. Column selection is a
+heuristic, controlled by \code{pmin}: it is the price of working from imported
+values. If the original workbook is available, \code{\link[=unexcel_xlsx]{unexcel_xlsx()}} selects
+columns from the file's own date formatting instead, and
+\code{\link[=excel_date_columns]{excel_date_columns()}} reports that selection for a frame imported by any
+other reader.
 }
 \examples{
-df <- data.frame(a = c(45812, 44730), b = c(1.2, 3.4))
+df <- data.frame(a = c(45746, 45823), b = c(1.2, 3.4))
 fix_serial_columns(df)
+
+# Name the columns yourself and nothing is inferred
+fix_serial_columns(df, cols = "a")
+}
+\seealso{
+\code{\link[=unexcel_xlsx]{unexcel_xlsx()}}, \code{\link[=excel_date_columns]{excel_date_columns()}}.
 }
