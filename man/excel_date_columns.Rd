@@ -13,7 +13,7 @@ excel_date_columns(path, sheet = 1, col_names = TRUE)
 sheet.}
 
 \item{col_names}{If \code{TRUE} (default), the first row of the sheet holds
-column names, as it would for \code{\link[utils:read.table]{utils::read.csv()}} or \code{readxl::read_excel()}.}
+column names, as it would for \code{\link[utils:read.csv]{utils::read.csv()}} or \code{readxl::read_excel()}.}
 }
 \value{
 A data frame with one row per column containing at least one

@@ -21,7 +21,7 @@ unexcel_xlsx(
 sheet.}
 
 \item{col_names}{If \code{TRUE} (default), the first row of the sheet holds
-column names, as it would for \code{\link[utils:read.table]{utils::read.csv()}} or \code{readxl::read_excel()}.}
+column names, as it would for \code{\link[utils:read.csv]{utils::read.csv()}} or \code{readxl::read_excel()}.}
 
 \item{restore}{If \code{TRUE} (default), date-formatted cells come back as
 \code{day.month} numerics. If \code{FALSE}, they come back as \code{Date} values, giving

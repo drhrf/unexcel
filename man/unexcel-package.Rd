@@ -22,5 +22,10 @@ Useful links:
 \author{
 \strong{Maintainer}: Hercules R. Freitas \email{hercules.freitas@uerj.br} (\href{https://orcid.org/0000-0003-1584-9157}{ORCID}) [copyright holder]
 
+Authors:
+\itemize{
+  \item Hercules R. Freitas \email{hercules.freitas@uerj.br} (\href{https://orcid.org/0000-0003-1584-9157}{ORCID}) [copyright holder]
+}
+
 }
 \keyword{internal}
