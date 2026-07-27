@@ -4,7 +4,8 @@
 
 ## Test environments
 
-* Local Ubuntu 24.04 (x86_64), R 4.3.3, `R CMD check --as-cran`
+* Local macOS (aarch64), R 4.4.1, `R CMD check --as-cran`
+* win-builder, R-devel
 * GitHub Actions:
   * macOS-latest, R release
   * windows-latest, R release
