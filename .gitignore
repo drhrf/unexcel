@@ -1,1 +1,6 @@
 .Rproj.user
+docs/
+*.Rcheck/
+unexcel_*.tar.gz
+Rplots.pdf
+README.html

@@ -2,47 +2,84 @@
 % Please edit documentation in R/restore.R
 \name{restore_day_month}
 \alias{restore_day_month}
-\title{Revert Excel date serials to intended day.month numerics}
+\title{Revert Excel date serials in an already-imported vector}
 \usage{
 restore_day_month(
   x,
   low_serial = 20000,
   high_serial = 65000,
   year_window = 1990:2035,
-  origin_mode = c("auto", "1900", "1904"),
+  date_system = c("1900", "1904"),
+  order = c("dm", "md"),
+  output = c("numeric", "character"),
+  origin_mode = NULL,
   ref_date = Sys.Date()
 )
 }
 \arguments{
-\item{x}{A vector (numeric, integer, character, or Date).}
+\item{x}{A numeric, integer, character or \code{Date} vector.}
 
-\item{low_serial}{Lower bound for plausible serials (inclusive).}
+\item{low_serial, high_serial}{Bounds, inclusive, on what counts as a
+plausible serial. The defaults span roughly 1954 to 2078.}
 
-\item{high_serial}{Upper bound for plausible serials (inclusive).}
+\item{year_window}{Years that a converted serial may resolve to. A serial
+landing outside the window is left alone.}
 
-\item{year_window}{Integer vector of years that, when resolved, will be
-considered valid to revert. This guards against accidental matches.}
+\item{date_system}{\code{"1900"} or \code{"1904"}; see \code{\link[=excel_date_system]{excel_date_system()}}.}
 
-\item{origin_mode}{One of "auto", "1900", or "1904". In "1900" mode the
-origin is "1899-12-30" (Excel’s 1900 system with the leap-year quirk
-compensated). In "1904" mode the origin is "1904-01-01". In "auto" mode,
-the origin yielding dates with median proximity to a reference date is
-chosen; the reference can be controlled via \code{ref_date} for tests.}
+\item{order}{\code{"dm"} or \code{"md"}; see \code{\link[=serial_to_day_month]{serial_to_day_month()}}.}
 
-\item{ref_date}{Reference date for origin selection when origin_mode="auto".
-Defaults to Sys.Date(); set to a fixed Date in tests for determinism.}
+\item{output}{\code{"numeric"} or \code{"character"}; see \code{\link[=serial_to_day_month]{serial_to_day_month()}}.
+\code{"character"} preserves a trailing zero, so a value typed as \code{3.10}
+survives as \code{"3.10"} rather than \code{3.1}.}
+
+\item{origin_mode}{Deprecated. \code{"1900"} and \code{"1904"} are passed to
+\code{date_system}. \code{"auto"} re-enables the 0.1.0 behaviour of picking the date
+system by comparing candidate dates against \code{ref_date}, with a warning:
+that comparison is a heuristic and can shift every restored value by four
+years and a day.}
+
+\item{ref_date}{Reference date used only by \code{origin_mode = "auto"}.}
 }
 \value{
-Returns a numeric vector when restoration is unambiguous; otherwise
-character vector, preserving both restored and untouched values.
+A vector the same length as \code{x}: numeric when every value can be
+represented as a number, character otherwise.
 }
 \description{
-Many spreadsheets auto-convert entries like '30.3' into dates. After import,
-those values arrive as Excel date serials (integers). This function detects
-such serials and reconstructs the intended 'day.month' decimals while
-leaving other entries intact. Both 1900 and 1904 systems are supported.
+Restores the \code{day.month} values a spreadsheet auto-converted to dates,
+working from the imported numbers alone. Use this when the original \code{.xlsx}
+is gone -- a CSV export, a legacy \code{.xls}, a data frame handed over by a
+collaborator. When the workbook \emph{is} available, use \code{\link[=unexcel_xlsx]{unexcel_xlsx()}}
+instead: it reads the date system and the date formatting out of the file,
+so it needs none of the guardrails below.
 }
+\section{What is inferred, and what is not}{
+Given a serial, a date system and a field order the conversion is exact (see
+\code{\link[=serial_to_day_month]{serial_to_day_month()}}). Without the file, one thing cannot be known: which
+numbers \emph{are} serials. That is what \code{low_serial}, \code{high_serial} and
+\code{year_window} decide, and they are deliberately conservative -- a value is
+converted only if it is a whole number, falls inside the serial range, and
+resolves to a year inside the window. Everything else is returned untouched.
+
+The other two facts should be supplied rather than inferred. \code{date_system}
+defaults to \code{"1900"}, which is what every current Excel writes; read the true
+value with \code{\link[=excel_date_system]{excel_date_system()}} if you still have the workbook. \code{order}
+defaults to \code{"dm"}, the locale convention under which \code{30.3} is turned into
+a date in the first place.
+}
+
 \examples{
-restore_day_month(c(45812, 12.5, 44730), origin_mode = "1900")
-restore_day_month(c(45812, 44730), origin_mode = "auto")
+# 45746 is 2025-03-30; 12.5 is not a whole number, so it is left alone
+restore_day_month(c(45746, 12.5, 45823))
+
+# Month-first workbooks
+restore_day_month(45746, order = "md")
+
+# Take the date system from the file rather than the default
+path <- system.file("extdata", "typed-numbers.xlsx", package = "unexcel")
+restore_day_month(45746, date_system = excel_date_system(path))
+}
+\seealso{
+\code{\link[=unexcel_xlsx]{unexcel_xlsx()}} for the file-driven path,
+\code{\link[=fix_serial_columns]{fix_serial_columns()}} for whole data frames.
 }

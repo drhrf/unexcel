@@ -1,0 +1,32 @@
+url: https://drhrf.github.io/unexcel
+template:
+  bootstrap: 5
+  bootswatch: flatly
+articles:
+  - title: "Guides"
+    contents:
+      - getting-started
+      - excel-date-systems
+reference:
+  - title: "Reading the workbook"
+    desc: >
+      The recommended path. Everything here is read from the '.xlsx' file, so
+      nothing is inferred.
+    contents:
+      - unexcel_xlsx
+      - excel_date_system
+      - excel_date_cells
+      - excel_date_columns
+      - excel_sheets
+  - title: "The conversion"
+    desc: >
+      Exact, given a date system and a field order.
+    contents:
+      - serial_to_day_month
+      - excel_origin
+  - title: "Working from imported values"
+    desc: >
+      For when the workbook is gone and guardrails have to stand in for it.
+    contents:
+      - restore_day_month
+      - fix_serial_columns
