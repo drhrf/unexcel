@@ -24,3 +24,8 @@ Useful links:
 
 **Maintainer**: Hercules R. Freitas <hercules.freitas@uerj.br>
 ([ORCID](https://orcid.org/0000-0003-1584-9157)) \[copyright holder\]
+
+Authors:
+
+- Hercules R. Freitas <hercules.freitas@uerj.br>
+  ([ORCID](https://orcid.org/0000-0003-1584-9157)) \[copyright holder\]
