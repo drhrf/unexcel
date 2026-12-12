@@ -126,7 +126,7 @@ root_rels_xml <- paste0(
   'relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'
 )
 
-write_xlsx <- function(path, sheet_names, sheet_docs, date1904 = FALSE) {
+write_xlsx <- function(path, sheet_names, sheet_docs, date1904 = FALSE, transform = identity) {
   dir <- tempfile()
   dir.create(file.path(dir, "_rels"), recursive = TRUE)
   dir.create(file.path(dir, "xl", "_rels"), recursive = TRUE)
@@ -134,11 +134,11 @@ write_xlsx <- function(path, sheet_names, sheet_docs, date1904 = FALSE) {
 
   writeLines(content_types_xml(length(sheet_docs)), file.path(dir, "[Content_Types].xml"), useBytes = TRUE)
   writeLines(root_rels_xml, file.path(dir, "_rels", ".rels"), useBytes = TRUE)
-  writeLines(workbook_xml(sheet_names, date1904), file.path(dir, "xl", "workbook.xml"), useBytes = TRUE)
+  writeLines(transform(workbook_xml(sheet_names, date1904)), file.path(dir, "xl", "workbook.xml"), useBytes = TRUE)
   writeLines(wb_rels_xml(length(sheet_docs)), file.path(dir, "xl", "_rels", "workbook.xml.rels"), useBytes = TRUE)
-  writeLines(styles_xml, file.path(dir, "xl", "styles.xml"), useBytes = TRUE)
+  writeLines(transform(styles_xml), file.path(dir, "xl", "styles.xml"), useBytes = TRUE)
   for (i in seq_along(sheet_docs)) {
-    writeLines(sheet_docs[[i]], file.path(dir, "xl", "worksheets", sprintf("sheet%d.xml", i)), useBytes = TRUE)
+    writeLines(transform(sheet_docs[[i]]), file.path(dir, "xl", "worksheets", sprintf("sheet%d.xml", i)), useBytes = TRUE)
   }
 
   path <- file.path(normalizePath(dirname(path)), basename(path))
@@ -195,6 +195,17 @@ s3 <- list(
 )
 
 write_xlsx("inst/extdata/legacy-1904.xlsx", "doses", list(sheet_xml(s3)), date1904 = TRUE)
+
+# ---- prefixed-1904.xlsx --------------------------------------------------
+# The same values with an explicit SpreadsheetML namespace prefix.
+prefix_spreadsheetml <- function(doc) {
+  doc <- sub('xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"',
+             'xmlns:x="http://schemas.openxmlformats.org/spreadsheetml/2006/main"',
+             doc, fixed = TRUE)
+  gsub("(<\\/?)([[:alpha:]])", "\\1x:\\2", doc)
+}
+write_xlsx("inst/extdata/prefixed-1904.xlsx", "doses", list(sheet_xml(s3)),
+           date1904 = TRUE, transform = prefix_spreadsheetml)
 
 cat("wrote:\n")
 print(file.info(list.files("inst/extdata", full.names = TRUE))["size"])

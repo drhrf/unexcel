@@ -73,6 +73,27 @@ and it says so in the `date1904` attribute of `xl/workbook.xml`:
 excel_date_system(system.file("extdata", "legacy-1904.xlsx", package = "unexcel"))
 ```
 
+
+### Compare the same dates in two workbooks
+
+Download the [1900 example workbook](https://spreadsheettoapp.ai/examples/delivery-dates-1900.xlsx)
+and the [1904 example workbook](https://spreadsheettoapp.ai/examples/delivery-dates-1904.xlsx)
+to the working directory. Both contain genuine due dates in a fictional delivery
+schedule.
+
+```{r compare-delivery-date-systems, eval = FALSE}
+files <- c("delivery-dates-1900.xlsx", "delivery-dates-1904.xlsx")
+vapply(files, excel_date_system, character(1))
+lapply(files, function(path) excel_date_cells(path)[, c("ref", "serial", "date")])
+```
+
+For cell `C2`, the files store `46419` and `44957` respectively. Both are
+reported as `2027-02-01` when interpreted using the system of their own
+workbook. The second due date also agrees, and the blank due date in `C4`
+does not appear in the audit. Keep the `date` values for columns expected to
+contain genuine dates. The `day_month` values are for recovering numbers from
+columns where dates represent an unwanted conversion.
+
 ## Number formats
 
 `xl/styles.xml` holds a table of cell formats (`cellXfs`); each cell's `s`

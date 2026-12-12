@@ -34,9 +34,10 @@ xlsx_entries <- function(path) {
   utils::unzip(path, list = TRUE)$Name
 }
 
-# Read one part out of the archive and parse it, with namespaces stripped so
-# that plain xpath works regardless of how the writing application declared
-# them. Returns NULL when the part is absent (sharedStrings.xml is optional).
+# Read one part of the archive. SpreadsheetML allows the same element names
+# with a default namespace or an explicit prefix, so the XPath expressions
+# below match local names along known paths. Parts such as sharedStrings.xml
+# are optional.
 xlsx_part <- function(path, entries, part) {
   hit <- entries[tolower(entries) == tolower(part)]
   if (!length(hit)) {
@@ -45,9 +46,7 @@ xlsx_part <- function(path, entries, part) {
   tmp <- tempfile()
   on.exit(unlink(tmp, recursive = TRUE), add = TRUE)
   utils::unzip(path, files = hit[1], exdir = tmp)
-  doc <- xml2::read_xml(file.path(tmp, hit[1]))
-  xml2::xml_ns_strip(doc)
-  doc
+  xml2::read_xml(file.path(tmp, hit[1]))
 }
 
 # Does a number format code describe a date?
@@ -107,7 +106,7 @@ xlsx_styles <- function(path, entries) {
   doc <- xlsx_part(path, entries, "xl/styles.xml")
   codes <- stats::setNames(character(0), character(0))
   if (!is.null(doc)) {
-    fmts <- xml2::xml_find_all(doc, "//numFmts/numFmt")
+    fmts <- xml2::xml_find_all(doc, "/*/*[local-name()='numFmts']/*[local-name()='numFmt']")
     if (length(fmts)) {
       codes <- stats::setNames(
         xml2::xml_attr(fmts, "formatCode"),
@@ -116,7 +115,9 @@ xlsx_styles <- function(path, entries) {
     }
   }
 
-  xfs <- if (is.null(doc)) NULL else xml2::xml_find_all(doc, "//cellXfs/xf")
+  xfs <- if (is.null(doc)) NULL else {
+    xml2::xml_find_all(doc, "/*/*[local-name()='cellXfs']/*[local-name()='xf']")
+  }
   ids <- if (length(xfs)) suppressWarnings(as.integer(xml2::xml_attr(xfs, "numFmtId"))) else integer(0)
   ids[is.na(ids)] <- 0L
 
@@ -159,10 +160,13 @@ xlsx_shared_strings <- function(path, entries) {
   if (is.null(doc)) {
     return(character(0))
   }
-  items <- xml2::xml_find_all(doc, "//si")
+  items <- xml2::xml_find_all(doc, "/*/*[local-name()='si']")
   vapply(
     items,
-    function(si) paste0(xml2::xml_text(xml2::xml_find_all(si, ".//t")), collapse = ""),
+    function(si) {
+      fragments <- xml2::xml_find_all(si, ".//*[local-name()='t']")
+      paste0(xml2::xml_text(fragments), collapse = "")
+    },
     character(1)
   )
 }
@@ -174,14 +178,14 @@ xlsx_sheets <- function(path, entries) {
   if (is.null(wb)) {
     stop("'", basename(path), "' has no xl/workbook.xml part.", call. = FALSE)
   }
-  nodes <- xml2::xml_find_all(wb, "//sheets/sheet")
+  nodes <- xml2::xml_find_all(wb, "/*/*[local-name()='sheets']/*[local-name()='sheet']")
   names <- xml2::xml_attr(nodes, "name")
-  rid <- xml2::xml_attr(nodes, "id") # r:id, namespace stripped
+  rid <- xml2::xml_text(xml2::xml_find_first(nodes, "./@*[local-name()='id']"))
 
   rels <- xlsx_part(path, entries, "xl/_rels/workbook.xml.rels")
   target <- rep(NA_character_, length(names))
   if (!is.null(rels)) {
-    rnodes <- xml2::xml_find_all(rels, "//Relationship")
+    rnodes <- xml2::xml_find_all(rels, "/*/*[local-name()='Relationship']")
     map <- stats::setNames(xml2::xml_attr(rnodes, "Target"), xml2::xml_attr(rnodes, "Id"))
     target <- unname(map[rid])
   }
@@ -191,7 +195,8 @@ xlsx_sheets <- function(path, entries) {
   missing <- is.na(target) | !tolower(target) %in% tolower(entries)
   target[missing] <- sprintf("xl/worksheets/sheet%d.xml", seq_along(names))[missing]
 
-  date1904 <- xml2::xml_attr(xml2::xml_find_first(wb, "//workbookPr"), "date1904")
+  properties <- xml2::xml_find_first(wb, "/*/*[local-name()='workbookPr']")
+  date1904 <- xml2::xml_attr(properties, "date1904")
   list(
     name = names,
     part = target,
@@ -263,7 +268,10 @@ xlsx_cells <- function(path, sheet = 1) {
   styles <- xlsx_styles(path, entries)
   strings <- xlsx_shared_strings(path, entries)
 
-  nodes <- xml2::xml_find_all(doc, "//sheetData/row/c")
+  nodes <- xml2::xml_find_all(
+    doc,
+    "/*/*[local-name()='sheetData']/*[local-name()='row']/*[local-name()='c']"
+  )
   empty <- data.frame(
     row = integer(0), col = integer(0), ref = character(0),
     value = character(0), type = character(0), is_date = logical(0),
@@ -280,8 +288,8 @@ xlsx_cells <- function(path, sheet = 1) {
   s <- suppressWarnings(as.integer(xml2::xml_attr(nodes, "s")))
   s[is.na(s)] <- 0L
 
-  value <- xml2::xml_text(xml2::xml_find_first(nodes, "./v"))
-  inline <- xml2::xml_text(xml2::xml_find_first(nodes, "./is"))
+  value <- xml2::xml_text(xml2::xml_find_first(nodes, "./*[local-name()='v']"))
+  inline <- xml2::xml_text(xml2::xml_find_first(nodes, "./*[local-name()='is']"))
   value[type == "inlineStr"] <- inline[type == "inlineStr"]
   shared <- type == "s" & !is.na(value)
   if (any(shared)) {
