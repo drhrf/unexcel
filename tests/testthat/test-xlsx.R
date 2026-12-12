@@ -73,6 +73,16 @@ test_that("the 1904 workbook restores to the same typed values as the 1900 one",
   expect_equal(unexcel_xlsx(book("legacy-1904.xlsx"))$dose, c(30.3, 15.6, 3.1))
 })
 
+test_that("prefixed SpreadsheetML elements are read like a default namespace", {
+  original <- book("legacy-1904.xlsx")
+  prefixed <- book("prefixed-1904.xlsx")
+  expect_identical(excel_date_system(prefixed), "1904")
+  expect_identical(excel_sheets(prefixed), "doses")
+  expect_identical(excel_date_cells(prefixed), excel_date_cells(original))
+  expect_identical(unexcel_xlsx(prefixed, restore = FALSE),
+                   unexcel_xlsx(original, restore = FALSE))
+})
+
 test_that("character output preserves a trailing zero", {
   df <- unexcel_xlsx(book(), output = "character")
   expect_identical(df$dose, c("30.3", "15.6", "3.10", "1.12", "28.2"))
